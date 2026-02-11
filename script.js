@@ -104,6 +104,7 @@ const verbs = [
 
 let currentIndex = 0;
 let score = 0;
+let completedVerbs = []; // Array para armazenar verbos concluídos
 
 const portugueseVerbEl = document.getElementById("portuguese-verb");
 const baseVerbEl = document.getElementById("base-verb");
@@ -124,10 +125,40 @@ function shuffleVerbs(array) {
   }
 }
 
+// Funções de persistência com localStorage
+function saveCompletedVerbs() {
+  localStorage.setItem('completedVerbs', JSON.stringify(completedVerbs));
+}
+
+function loadCompletedVerbs() {
+  const saved = localStorage.getItem('completedVerbs');
+  if (saved) {
+    try {
+      completedVerbs = JSON.parse(saved);
+      // Recriar o histórico visual
+      completedVerbs.forEach(verbObj => {
+        addToHistoryVisual(verbObj);
+      });
+    } catch (e) {
+      console.error('Erro ao carregar verbos salvos:', e);
+      completedVerbs = [];
+    }
+  }
+}
+
+function resetProgress() {
+  if (confirm('Tem certeza que deseja resetar todo o progresso?')) {
+    localStorage.removeItem('completedVerbs');
+    completedVerbs = [];
+    historyListEl.innerHTML = '';
+    alert('Progresso resetado com sucesso!');
+  }
+}
+
 function initQuiz() {
   currentIndex = 0;
   score = 0;
-  historyListEl.innerHTML = "";
+  loadCompletedVerbs(); // Carrega verbos salvos
   shuffleVerbs(verbs); // Embaralha a lista no início
   updateCard();
 }
@@ -173,7 +204,8 @@ function getPtPast(verbObj) {
   return main + "u";
 }
 
-function addToHistory(verbObj) {
+// Função auxiliar para criar o elemento visual do histórico
+function addToHistoryVisual(verbObj) {
   const item = document.createElement("div");
   item.className = "history-item";
   
@@ -200,6 +232,19 @@ function addToHistory(verbObj) {
     `;
 
   historyListEl.prepend(item);
+}
+
+// Função principal para adicionar ao histórico E salvar
+function addToHistory(verbObj) {
+  // Verifica se o verbo já não foi adicionado (evita duplicatas)
+  const alreadyExists = completedVerbs.some(v => v.verb === verbObj.verb);
+  
+  if (!alreadyExists) {
+    completedVerbs.push(verbObj);
+    saveCompletedVerbs(); // Salva no localStorage
+  }
+  
+  addToHistoryVisual(verbObj);
 }
 
 function updateCard() {
